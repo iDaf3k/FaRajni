@@ -9,7 +9,8 @@
          transparent window above the native video (WPF can't draw over it otherwise). -->
     <vlc:VideoView x:Name="VideoView" Background="{StaticResource PlayerBgBrush}">
         <Grid x:Name="Overlay" Background="#01000000" MouseWheel="Overlay_MouseWheel"
-              MouseLeftButtonDown="Overlay_MouseDown" TextElement.Foreground="White"
+              MouseLeftButtonDown="Overlay_MouseDown" MouseMove="Overlay_MouseMove"
+              MouseLeftButtonUp="Overlay_MouseUp" LostMouseCapture="Overlay_LostCapture" TextElement.Foreground="White"
               TextOptions.TextFormattingMode="Display">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -31,6 +32,7 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <Button Style="{StaticResource BtnBase}" Width="38" Padding="0" Background="#14FFFFFF" BorderBrush="#1FFFFFFF"
                             BorderThickness="1" Foreground="White" ToolTip="Back to library (Esc)" Click="Back_Click">
@@ -40,7 +42,12 @@
                         <TextBlock x:Name="TitleText" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                         <TextBlock x:Name="SubText" FontSize="12" Foreground="#8CFFFFFF" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
-                    <Button x:Name="DeleteBtn" Grid.Column="2" Style="{StaticResource BtnBase}" Background="#14FFFFFF" BorderBrush="#1FFFFFFF"
+                    <Button x:Name="RevealBtn" Grid.Column="2" Style="{StaticResource BtnBase}" Width="38" Padding="0" Background="#14FFFFFF"
+                            BorderBrush="#1FFFFFFF" BorderThickness="1" Foreground="White" Margin="0,0,8,0"
+                            ToolTip="Show in folder (O)" Click="Reveal_Click">
+                        <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" FontSize="15"/>
+                    </Button>
+                    <Button x:Name="DeleteBtn" Grid.Column="3" Style="{StaticResource BtnBase}" Background="#14FFFFFF" BorderBrush="#1FFFFFFF"
                             BorderThickness="1" Foreground="{StaticResource DangerTextBrush}" Margin="0,0,8,0" Click="Delete_Click">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE74D;" FontSize="15"/>
@@ -50,7 +57,7 @@
                             </Border>
                         </StackPanel>
                     </Button>
-                    <Button x:Name="EditBtn" Grid.Column="3" Style="{StaticResource BtnBase}" Background="#1FFFFFFF" Foreground="White"
+                    <Button x:Name="EditBtn" Grid.Column="4" Style="{StaticResource BtnBase}" Background="#1FFFFFFF" Foreground="White"
                             FontWeight="Medium" Click="Edit_Click" ToolTip="Cut, GIF, audio (E)">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Style="{StaticResource Icon}" Text="&#xE8C6;" FontSize="15"/>

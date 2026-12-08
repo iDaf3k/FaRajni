@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
+using FaRajni.App.Interop;
 using FaRajni.App.Services;
 using FaRajni.App.ViewModels;
 using FaRajni.Core.Library;
@@ -313,6 +314,14 @@ public partial class PlayerView : UserControl
     private void PlayPause_Click(object s, RoutedEventArgs e) => TogglePlay();
     private void Fullscreen_Click(object s, RoutedEventArgs e) => _host.ToggleFullscreen();
     private void Delete_Click(object s, RoutedEventArgs e) => DeleteCurrent();
+    private void Reveal_Click(object s, RoutedEventArgs e) => RevealCurrent();
+
+    private void RevealCurrent()
+    {
+        if (_video is not { } v) return;
+        ShellFiles.Reveal(v.FilePath);
+        Say("Showing in folder");
+    }
     private void Edit_Click(object s, RoutedEventArgs e) => ToggleEditor();
 
     private void TogglePlay()
@@ -353,11 +362,42 @@ public partial class PlayerView : UserControl
 
     public void SetFullscreenIcon(bool fullscreen) => FsIcon.Text = fullscreen ? "\uE73F" : "\uE740";
 
+    // Bare-video mouse: click = play/pause, double-click = full screen, press-and-drag = drag the
+    // file out (to Discord, a browser, Explorer…) exactly like dragging it from Explorer.
+    private Point? _pressAt;
+
     private void Overlay_MouseDown(object s, MouseButtonEventArgs e)
     {
         if (e.OriginalSource != Overlay) return;   // only clicks on the bare video
-        if (e.ClickCount == 2) _host.ToggleFullscreen();
-        else TogglePlay();
+        if (e.ClickCount == 2) { _pressAt = null; _host.ToggleFullscreen(); return; }
+        _pressAt = e.GetPosition(Overlay);
+        Overlay.CaptureMouse();
+    }
+
+    private void Overlay_MouseMove(object s, MouseEventArgs e)
+    {
+        if (_pressAt is not { } p) return;
+        if (e.LeftButton != MouseButtonState.Pressed) { EndPress(); return; }
+        var d = e.GetPosition(Overlay) - p;
+        if (Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        EndPress();
+        if (_video is { } v) ShellFiles.Drag(Overlay, new[] { v.FilePath });
+    }
+
+    private void Overlay_MouseUp(object s, MouseButtonEventArgs e)
+    {
+        if (_pressAt is null) return;
+        EndPress();
+        TogglePlay();
+    }
+
+    private void Overlay_LostCapture(object s, MouseEventArgs e) => _pressAt = null;
+
+    private void EndPress()
+    {
+        _pressAt = null;
+        if (Overlay.IsMouseCaptured) Overlay.ReleaseMouseCapture();
     }
 
     private void Overlay_MouseWheel(object s, MouseWheelEventArgs e)
@@ -390,6 +430,7 @@ public partial class PlayerView : UserControl
             case Key.F: _host.ToggleFullscreen(); return true;
             case Key.E: ToggleEditor(); return true;
             case Key.Delete: DeleteCurrent(); return true;
+            case Key.O: RevealCurrent(); return true;
             case Key.Escape:
                 if (Editing) CloseEditor();
                 else if (_host.IsFullscreen) _host.ToggleFullscreen();

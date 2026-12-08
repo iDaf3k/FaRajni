@@ -65,7 +65,7 @@ public partial class MainWindow : Window
     {
         RefreshFfmpegStatus();
         // The import fixes the dates itself once it is done (rescanning before it would miss its rows).
-        if (!Settings.LegacyImportDone && _db.CountVideos() == 0) ImportLegacy(manual: false);
+        if (!Settings.LegacyImportDone && _db.CountVideos() == 0) ImportLegacy();
         else if (!Settings.DateAddedFixed) FixDatesAdded();
         if (_launchFile is not null) OpenFile(_launchFile);
     }
@@ -330,29 +330,23 @@ public partial class MainWindow : Window
         if (_lib.FolderOf(videos[0]) is { } f) await _lib.RescanAsync(f);
     }
 
-    public void ImportLegacy(bool manual)
+    /// <summary>First run only: silently bring over an old For Za BoyZ / 3l Jaw library if one exists.</summary>
+    private void ImportLegacy()
     {
         var path = LegacyImporter.FindLegacyDatabase(AppPaths.RoamingAppData);
         if (path is null)
         {
             Settings.LegacyImportDone = true; Settings.Save();
-            if (manual) ShowToast("No For Za BoyZ or 3l Jaw library was found on this PC.", Glyph.Info);
             return;
         }
         Task.Run(() => LegacyImporter.Import(path, _db, AppPaths.ThumbnailDir)).ContinueWith(t =>
         {
             Settings.LegacyImportDone = true; Settings.Save();
-            if (t.Exception is { } ex)
-            {
-                AppPaths.LogError("LegacyImport", ex);
-                if (manual) ShowToast("Import failed: " + ex.InnerException?.Message, Glyph.Warning);
-                return;
-            }
+            if (t.Exception is { } ex) { AppPaths.LogError("LegacyImport", ex); return; }
             _lib.Reload();
             if (!Settings.DateAddedFixed) FixDatesAdded();
             if (t.Result.Videos > 0)
                 ShowToast($"Imported {Fmt.Plural(t.Result.Videos, "video", "videos")} from your old library", Glyph.Check);
-            else if (manual) ShowToast("Your old library had no videos to import.", Glyph.Info);
         }, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
@@ -366,8 +360,7 @@ public partial class MainWindow : Window
 
     public static void RevealInExplorer(string path)
     {
-        try { Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true }); }
-        catch { /* best effort */ }
+        ShellFiles.Reveal(path);
     }
 
     private T WithDim<T>(Func<T> show)

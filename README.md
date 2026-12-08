@@ -16,8 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/iDaf3k/FaRajni/releases/latest/download/FaRajni-Setup-1.0.3.exe">
-    <img alt="Download FaRajni for Windows" src="https://img.shields.io/badge/Download%20for%20Windows-v1.0.3-5089f2?style=for-the-badge&logo=windows&logoColor=white">
+  <a href="https://github.com/iDaf3k/FaRajni/releases/latest/download/FaRajni-Setup-1.0.4.exe">
+    <img alt="Download FaRajni for Windows" src="https://img.shields.io/badge/Download%20for%20Windows-v1.0.4-5089f2?style=for-the-badge&logo=windows&logoColor=white">
   </a>
 </p>
 
@@ -36,9 +36,9 @@
 
 | | File | |
 |---|---|---|
-| 🪟 **Installer** (recommended) | `FaRajni-Setup-1.0.3.exe` · ~70 MB | [**Download**](https://github.com/iDaf3k/FaRajni/releases/latest/download/FaRajni-Setup-1.0.3.exe) |
-| 📦 **Source code** | `.zip` | [Download](https://github.com/iDaf3k/FaRajni/archive/refs/tags/v1.0.3.zip) |
-| 📦 **Source code** | `.tar.gz` | [Download](https://github.com/iDaf3k/FaRajni/archive/refs/tags/v1.0.3.tar.gz) |
+| 🪟 **Installer** (recommended) | `FaRajni-Setup-1.0.4.exe` · ~70 MB | [**Download**](https://github.com/iDaf3k/FaRajni/releases/latest/download/FaRajni-Setup-1.0.4.exe) |
+| 📦 **Source code** | `.zip` | [Download](https://github.com/iDaf3k/FaRajni/archive/refs/tags/v1.0.4.zip) |
+| 📦 **Source code** | `.tar.gz` | [Download](https://github.com/iDaf3k/FaRajni/archive/refs/tags/v1.0.4.tar.gz) |
 
 All versions are on the **[Releases page](https://github.com/iDaf3k/FaRajni/releases)**.
 
@@ -72,6 +72,8 @@ make FaRajni your default video player and add a desktop shortcut.
 - **Opens from Explorer**: double-clicking a video plays it, with its folder as the playlist
   in natural order (`2` before `10`).
 - **Single window**: opening more files reuses the window that's already open.
+- **Show in folder** (`O`): opens Explorer with the video already selected.
+- **Drag out**: drag a video from the player or a library tile into Discord, a browser or Explorer.
 
 </td>
 </tr>

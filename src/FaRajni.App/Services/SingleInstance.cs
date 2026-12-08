@@ -7,7 +7,10 @@ namespace FaRajni.App.Services;
 /// the app is open) hands its file to the running instance over a named pipe and exits.</summary>
 internal static class SingleInstance
 {
-    private static readonly string Name = $"FaRajni.{Environment.UserName}";
+    // Pipe names are machine-wide, so key them by user SID + session, and lock both ends to the
+    // current user (no other account can squat the name, read the paths, or push files in).
+    private static readonly string Name =
+        $"FaRajni.{System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value ?? Environment.UserName}.{System.Diagnostics.Process.GetCurrentProcess().SessionId}";
     private static Mutex? _mutex;
 
     /// <returns>true if this is the first instance.</returns>
@@ -23,7 +26,7 @@ internal static class SingleInstance
         try
         {
             AllowSetForegroundWindow(-1);   // let the running instance take the foreground
-            using var pipe = new NamedPipeClientStream(".", Name, PipeDirection.Out);
+            using var pipe = new NamedPipeClientStream(".", Name, PipeDirection.Out, PipeOptions.CurrentUserOnly);
             pipe.Connect(3000);
             using var w = new StreamWriter(pipe);
             w.WriteLine(file ?? "");
@@ -41,7 +44,8 @@ internal static class SingleInstance
             {
                 try
                 {
-                    using var pipe = new NamedPipeServerStream(Name, PipeDirection.In, 1);
+                    using var pipe = new NamedPipeServerStream(Name, PipeDirection.In, 1, PipeTransmissionMode.Byte,
+                                                         PipeOptions.CurrentUserOnly | PipeOptions.FirstPipeInstance);
                     pipe.WaitForConnection();
                     using var r = new StreamReader(pipe);
                     var line = r.ReadLine();

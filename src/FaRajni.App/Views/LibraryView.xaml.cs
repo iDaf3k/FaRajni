@@ -64,7 +64,6 @@ public partial class LibraryView : UserControl
 
     private void More_Click(object s, RoutedEventArgs e) => OpenMenu(MoreBtn);
     private async void RescanAll_Click(object s, RoutedEventArgs e) => await Vm.RescanAllAsync();
-    private void ImportLegacy_Click(object s, RoutedEventArgs e) => _host.ImportLegacy(manual: true);
     private void DefaultPlayer_Click(object s, RoutedEventArgs e) => _host.RegisterDefaultPlayer();
 
     // ---------------- header ----------------
@@ -104,10 +103,37 @@ public partial class LibraryView : UserControl
         if (TileOf(s) is { } t) { t.IsHovered = false; if (Vm.Hovered == t) Vm.Hovered = null; }
     }
 
+    // Press on a thumbnail, then either release (open / select) or move a few pixels to drag the
+    // file(s) out of the app, the same drag Explorer starts (Discord, browsers, folders…).
+    private VideoTile? _pressTile;
+    private Point _pressAt;
+
+    private void Tile_Down(object s, MouseButtonEventArgs e)
+    {
+        _pressTile = e.OriginalSource is DependencyObject d && FindParent<Button>(d) is not null ? null : TileOf(s);
+        _pressAt = e.GetPosition(this);
+    }
+
+    private void Tile_Move(object s, MouseEventArgs e)
+    {
+        if (_pressTile is not { } t) return;
+        if (e.LeftButton != MouseButtonState.Pressed) { _pressTile = null; return; }
+        var d = e.GetPosition(this) - _pressAt;
+        if (Math.Abs(d.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(d.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        _pressTile = null;
+        // A selected tile drags the whole selection; any other tile drags just itself.
+        var files = t.IsSelected ? Vm.Selected.Select(x => x.Video.FilePath).ToList() : new List<string> { t.Video.FilePath };
+        Interop.ShellFiles.Drag(this, files);
+        e.Handled = true;
+    }
+
     private void Tile_Click(object s, MouseButtonEventArgs e)
     {
+        var pressed = _pressTile;
+        _pressTile = null;
         if (e.OriginalSource is DependencyObject d && FindParent<Button>(d) is not null) return;
-        if (TileOf(s) is not { } t) return;
+        if (TileOf(s) is not { } t || t != pressed) return;   // no click after a drag, or press elsewhere
         if (Vm.HasSelection) Vm.ToggleSelect(t);
         else _host.OpenPlayer(t.Id, Vm.CurrentOrder());
     }

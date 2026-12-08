@@ -79,7 +79,6 @@
                         <Button.ContextMenu>
                             <ContextMenu Placement="Top">
                                 <MenuItem Header="Rescan all folders" Click="RescanAll_Click"/>
-                                <MenuItem Header="Import old For Za BoyZ library" Click="ImportLegacy_Click"/>
                                 <MenuItem Header="Make FaRajni the default video player" Click="DefaultPlayer_Click"/>
                             </ContextMenu>
                         </Button.ContextMenu>
@@ -262,7 +261,7 @@
                             <StackPanel Width="{Binding DataContext.TileWidth, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         Margin="0,0,16,20" Background="Transparent"
                                         MouseEnter="Tile_MouseEnter" MouseLeave="Tile_MouseLeave">
-                                <Grid x:Name="Thumb" Cursor="Hand" MouseLeftButtonUp="Tile_Click"
+                                <Grid x:Name="Thumb" Cursor="Hand" MouseLeftButtonDown="Tile_Down" MouseMove="Tile_Move" MouseLeftButtonUp="Tile_Click"
                                       Height="{Binding DataContext.TileHeight, RelativeSource={RelativeSource AncestorType=UserControl}}">
                                     <Border x:Name="Frame" CornerRadius="14" Background="{Binding Placeholder}"/>
                                     <Border CornerRadius="14">
