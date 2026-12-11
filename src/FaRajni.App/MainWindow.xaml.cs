@@ -67,7 +67,15 @@ public partial class MainWindow : Window
         // The import fixes the dates itself once it is done (rescanning before it would miss its rows).
         if (!Settings.LegacyImportDone && _db.CountVideos() == 0) ImportLegacy();
         else if (!Settings.DateAddedFixed) FixDatesAdded();
+        else CatchUp();
         if (_launchFile is not null) OpenFile(_launchFile);
+    }
+
+    /// <summary>Videos added, deleted or renamed while the app was closed show up (or go) right after launch.</summary>
+    private async void CatchUp()
+    {
+        try { await _lib.CatchUpAsync(); }
+        catch (Exception ex) { AppPaths.LogError("CatchUp", ex); }
     }
 
     /// <summary>One-time upgrade: dates added used to be the scan time, so a rescan replaces them
@@ -441,6 +449,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _lib.Dispose();
         _thumbs.Dispose();
         try { _player?.Dispose(); } catch { }
         _db.Dispose();

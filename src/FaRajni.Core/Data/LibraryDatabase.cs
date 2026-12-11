@@ -45,7 +45,13 @@ public sealed class LibraryDatabase : IDisposable
                     resume_ms INTEGER NOT NULL DEFAULT 0,
                     last_played TEXT NULL
                 );
-                CREATE INDEX IF NOT EXISTS ix_videos_folder ON videos(folder_id);");
+                CREATE INDEX IF NOT EXISTS ix_videos_folder ON videos(folder_id);
+                CREATE TABLE IF NOT EXISTS dirs (
+                    folder_id INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+                    path TEXT NOT NULL COLLATE NOCASE,
+                    modified INTEGER NOT NULL,
+                    PRIMARY KEY(folder_id, path)
+                );");
         }
     }
 
@@ -228,6 +234,89 @@ public sealed class LibraryDatabase : IDisposable
             cmd.ExecuteNonQuery();
         }
     }
+
+    /// <summary>Videos of <paramref name="folderId"/> stored under <paramref name="dir"/>: directly in it,
+    /// or anywhere below it when <paramref name="recursive"/>.</summary>
+    public List<(long Id, string Path)> VideosIn(long folderId, string dir, bool recursive)
+    {
+        lock (_gate)
+        {
+            var prefix = DirPrefix(dir);
+            using var cmd = Cmd("SELECT id, file_path FROM videos WHERE folder_id = $f AND substr(file_path, 1, length($p)) = $p COLLATE NOCASE");
+            cmd.Parameters.AddWithValue("$f", folderId);
+            cmd.Parameters.AddWithValue("$p", prefix);
+            using var r = cmd.ExecuteReader();
+            var list = new List<(long, string)>();
+            while (r.Read())
+            {
+                var path = r.GetString(1);
+                if (recursive || path.IndexOfAny(Separators, prefix.Length) < 0) list.Add((r.GetInt64(0), path));
+            }
+            return list;
+        }
+    }
+
+    // ---------------- directory stamps (startup catch-up) ----------------
+
+    /// <summary>Last-modified time (UTC ticks) of every directory of the folder as of its last scan.</summary>
+    public Dictionary<string, long> GetDirStamps(long folderId)
+    {
+        lock (_gate)
+        {
+            using var cmd = Cmd("SELECT path, modified FROM dirs WHERE folder_id = $f");
+            cmd.Parameters.AddWithValue("$f", folderId);
+            using var r = cmd.ExecuteReader();
+            var map = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+            while (r.Read()) map[r.GetString(0)] = r.GetInt64(1);
+            return map;
+        }
+    }
+
+    public void ReplaceDirStamps(long folderId, IReadOnlyDictionary<string, long> stamps)
+    {
+        Batch(() =>
+        {
+            using (var clear = Cmd("DELETE FROM dirs WHERE folder_id = $f"))
+            {
+                clear.Parameters.AddWithValue("$f", folderId);
+                clear.ExecuteNonQuery();
+            }
+            foreach (var (path, ticks) in stamps) SetDirStampCore(folderId, path, ticks);
+        });
+    }
+
+    public void SetDirStamp(long folderId, string path, long ticks)
+    {
+        lock (_gate) SetDirStampCore(folderId, path, ticks);
+    }
+
+    private void SetDirStampCore(long folderId, string path, long ticks)
+    {
+        using var cmd = Cmd(@"INSERT INTO dirs(folder_id, path, modified) VALUES($f, $p, $m)
+                              ON CONFLICT(folder_id, path) DO UPDATE SET modified = excluded.modified");
+        cmd.Parameters.AddWithValue("$f", folderId);
+        cmd.Parameters.AddWithValue("$p", path);
+        cmd.Parameters.AddWithValue("$m", ticks);
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>Forget a directory that is gone, and every directory below it.</summary>
+    public void RemoveDirStamps(long folderId, string dir)
+    {
+        lock (_gate)
+        {
+            var prefix = DirPrefix(dir);
+            using var cmd = Cmd(@"DELETE FROM dirs WHERE folder_id = $f
+                                  AND (path = $d COLLATE NOCASE OR substr(path, 1, length($p)) = $p COLLATE NOCASE)");
+            cmd.Parameters.AddWithValue("$f", folderId);
+            cmd.Parameters.AddWithValue("$d", prefix[..^1]);
+            cmd.Parameters.AddWithValue("$p", prefix);
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    private static readonly char[] Separators = { '\\', '/' };
+    private static string DirPrefix(string dir) => dir.TrimEnd(Separators) + "\\";
 
     public int CountVideos()
     {

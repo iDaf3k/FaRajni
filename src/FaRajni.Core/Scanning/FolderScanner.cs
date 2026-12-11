@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 
@@ -10,7 +11,9 @@ public class FolderScanner
     /// Walks the tree manually (rather than EnumerateFiles with AllDirectories) so that a
     /// single unreadable/protected subfolder is skipped instead of aborting the whole scan.
     /// </summary>
-    public IEnumerable<string> FindVideos(string root)
+    /// <param name="onDirectory">Called for each directory just before it is listed (used to record its
+    /// last-modified time; read before the listing so a change made during it is not lost).</param>
+    public IEnumerable<string> FindVideos(string root, Action<string>? onDirectory = null)
     {
         if (!Directory.Exists(root))
             yield break;
@@ -21,6 +24,7 @@ public class FolderScanner
         while (stack.Count > 0)
         {
             var dir = stack.Pop();
+            onDirectory?.Invoke(dir);
 
             // Files in this directory. Skip the directory on any access/IO problem.
             string[] files;

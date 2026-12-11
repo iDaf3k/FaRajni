@@ -4,6 +4,7 @@ using FaRajni.App.Services;
 using FaRajni.Core.Data;
 using FaRajni.Core.Library;
 using FaRajni.Core.Models;
+using FaRajni.Core.Scanning;
 
 namespace FaRajni.App.ViewModels;
 
@@ -42,7 +43,7 @@ public sealed class FolderItem : Observable
 }
 
 /// <summary>State of the library screen: folders, the filtered grid, selection and staged deletes.</summary>
-public sealed class LibraryViewModel : Observable
+public sealed class LibraryViewModel : Observable, IDisposable
 {
     private const int MaxLoadedThumbnails = 400;
 
@@ -59,6 +60,9 @@ public sealed class LibraryViewModel : Observable
     private readonly LinkedList<VideoTile> _loaded = new();  // thumbnails in memory, oldest first
     private readonly Dictionary<long, LinkedListNode<VideoTile>> _loadedIndex = new();
     private readonly DispatcherTimer _searchDebounce;
+    private readonly FolderWatcher _watcher = new();
+    private readonly HashSet<long> _autoScanning = new();   // watcher-triggered scans in flight
+    private readonly HashSet<long> _autoAgain = new();      // changed again while being scanned
 
     private long? _folderId;
     private string _search = "";
@@ -69,6 +73,29 @@ public sealed class LibraryViewModel : Observable
         _db = db; _service = service; _thumbs = thumbs; _settings = settings;
         _searchDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(140) };
         _searchDebounce.Tick += (_, _) => { _searchDebounce.Stop(); Refresh(); };
+        var ui = Dispatcher.CurrentDispatcher;
+        _watcher.FolderChanged += id => ui.BeginInvoke(() => AutoRescan(id));
+    }
+
+    public void Dispose() => _watcher.Dispose();
+
+    /// <summary>A watched folder changed on disk: rescan it quietly so new videos appear on their own.
+    /// Changes that arrive during the scan trigger one more pass afterwards.</summary>
+    private async void AutoRescan(long id)
+    {
+        if (!_autoScanning.Add(id)) { _autoAgain.Add(id); return; }
+        try
+        {
+            do
+            {
+                _autoAgain.Remove(id);
+                if (!_folders.TryGetValue(id, out var f)) break;
+                await Task.Run(() => _service.ScanFolder(f.Id, f.Path));
+                Reload();
+            } while (_autoAgain.Contains(id));
+        }
+        catch (Exception ex) { AppPaths.LogError("AutoRescan", ex); }
+        finally { _autoScanning.Remove(id); _autoAgain.Remove(id); }
     }
 
     public ObservableCollection<FolderItem> Folders { get; } = new();
@@ -200,6 +227,7 @@ public sealed class LibraryViewModel : Observable
     {
         _folders = _db.GetFolders().ToDictionary(f => f.Id);
         _videos = _db.GetVideos();
+        _watcher.Sync(_folders.Values.Select(f => (f.Id, f.Path)));
 
         foreach (var v in _videos)
             if (_tiles.TryGetValue(v.Id, out var tile)) tile.Update(v);
@@ -317,6 +345,12 @@ public sealed class LibraryViewModel : Observable
         try { await Task.Run(() => _service.ScanFolder(f.Id, f.Path)); }
         finally { _scanning.Remove(f.Id); }
         Reload();
+    }
+
+    /// <summary>Pick up what changed on disk while the app was closed (only changed directories are read).</summary>
+    public async Task CatchUpAsync()
+    {
+        if (await Task.Run(_service.CatchUpAll)) Reload();
     }
 
     public async Task RescanAllAsync()

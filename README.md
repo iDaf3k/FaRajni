@@ -16,8 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/iDaf3k/FaRajni/releases/latest/download/FaRajni-Setup-1.0.4.exe">
-    <img alt="Download FaRajni for Windows" src="https://img.shields.io/badge/Download%20for%20Windows-v1.0.4-5089f2?style=for-the-badge&logo=windows&logoColor=white">
+  <a href="https://github.com/iDaf3k/FaRajni/releases/latest/download/FaRajni-Setup-1.0.6.exe">
+    <img alt="Download FaRajni for Windows" src="https://img.shields.io/badge/Download%20for%20Windows-v1.0.6-5089f2?style=for-the-badge&logo=windows&logoColor=white">
   </a>
 </p>
 
@@ -36,9 +36,9 @@
 
 | | File | |
 |---|---|---|
-| 🪟 **Installer** (recommended) | `FaRajni-Setup-1.0.4.exe` · ~70 MB | [**Download**](https://github.com/iDaf3k/FaRajni/releases/latest/download/FaRajni-Setup-1.0.4.exe) |
-| 📦 **Source code** | `.zip` | [Download](https://github.com/iDaf3k/FaRajni/archive/refs/tags/v1.0.4.zip) |
-| 📦 **Source code** | `.tar.gz` | [Download](https://github.com/iDaf3k/FaRajni/archive/refs/tags/v1.0.4.tar.gz) |
+| 🪟 **Installer** (recommended) | `FaRajni-Setup-1.0.6.exe` · ~70 MB | [**Download**](https://github.com/iDaf3k/FaRajni/releases/latest/download/FaRajni-Setup-1.0.6.exe) |
+| 📦 **Source code** | `.zip` | [Download](https://github.com/iDaf3k/FaRajni/archive/refs/tags/v1.0.6.zip) |
+| 📦 **Source code** | `.tar.gz` | [Download](https://github.com/iDaf3k/FaRajni/archive/refs/tags/v1.0.6.tar.gz) |
 
 All versions are on the **[Releases page](https://github.com/iDaf3k/FaRajni/releases)**.
 
@@ -56,6 +56,7 @@ make FaRajni your default video player and add a desktop shortcut.
 
 ### 📚 Library
 - **Watch folders**: add any folder, and FaRajni finds every video inside it, subfolders included.
+- **Always up to date**: videos you copy, download, rename or delete show up (or disappear) on their own within seconds, with no rescan. Changes made while the app was closed are picked up at launch by re-reading only the folders that changed.
 - **Continue watching** picks up exactly where you stopped.
 - **Search and sort** by name, date added, date recorded or length.
 - **Hide duplicates**: files with the same size and duration show up once.

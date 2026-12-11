@@ -12,7 +12,7 @@
     <Product>FaRajni</Product>
     <AssemblyTitle>FaRajni</AssemblyTitle>
     <Company>iDaf</Company>
-    <Version>1.0.4</Version>
+    <Version>1.0.6</Version>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <!-- Startup: precompiled code + no JIT warm-up wait for the common paths. -->
     <TieredPGO>true</TieredPGO>
